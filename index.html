@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Paduan Suara v4.5 Final</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen pb-12">
+
+    <!-- NAVBAR -->
+    <nav class="bg-blue-700 text-white shadow-md p-4 mb-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">🎶 PSM AbsenOrg</h1>
+            <div class="space-x-2">
+                <button onclick="pindahHalaman('penyanyi')" id="btn-nav-penyanyi" class="bg-blue-900 px-3 py-1 rounded text-xs font-semibold">Menu Penyanyi</button>
+                <button onclick="pindahHalaman('admin-auth')" id="btn-nav-admin" class="bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600">Menu Admin</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 max-w-xl">
+        
+        <!-- ================= HALAMAN PENYANYI ================= -->
+        <div id="hal-penyanyi" class="space-y-6">
+            <!-- Jam Digital Perangkat -->
+            <div class="bg-gradient-to-br from-blue-700 to-indigo-800 text-white p-6 rounded-xl shadow-md text-center">
+                <p class="text-xs uppercase tracking-wider opacity-80">Waktu Sekarang</p>
+                <p id="jam-digital" class="text-4xl font-mono font-bold my-1">00:00:00</p>
+                <p class="text-[11px] text-green-300 font-mono">✓ Sistem Absensi Aktif</p>
+            </div>
+
+            <!-- Jadwal Kegiatan dari Admin -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3">📅 Jadwal Kegiatan Terdekat</h2>
+                <div id="box-jadwal-aktif" class="bg-blue-50 border border-blue-200 p-4 rounded-lg space-y-2">
+                    <p class="text-lg font-bold text-blue-900" id="v-nama-kegiatan">-</p>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-gray-600">
+                        <p>🕒 Jam Mulai: <span class="font-semibold text-gray-800" id="v-jam-mulai">-</span></p>
+                        <p>🛑 Jam Selesai: <span class="font-semibold text-red-600" id="v-jam-selesai">-</span></p>
+                        <p>⏳ Absen Dibuka: <span class="font-semibold text-green-600" id="v-absen-buka">-</span> WIB</p>
+                        <p>📍 Lokasi: <span class="font-semibold text-gray-800" id="v-nama-lokasi">-</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Absen Utama -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                <h3 class="font-bold text-gray-800 text-base border-b pb-2">⏱️ Form Presensi Kehadiran</h3>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">Nama Lengkap Penyanyi</label>
+                    <input type="text" id="p-nama" placeholder="Masukkan nama sesuai kartu anggota" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">Divisi / Jenis Suara</label>
+                    <select id="p-divisi" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none">
+                        <option value="Sopran">Sopran</option>
+                        <option value="Alto">Alto</option>
+                        <option value="Tenor">Tenor</option>
+                        <option value="Bass">Bass</option>
+                        <option value="BPH / Inti">BPH / Inti</option>
+                    </select>
+                </div>
+                
+                <!-- BUKTI FOTO + PRATINJAU -->
+                <div>
+                    <label class="block text-xs text-gray-600 mb-1">📸 Ambil Foto Selfie / Bukti Lokasi:</label>
+                    <input type="file" id="p-absen-foto" accept="image/*" capture="user" onchange="tampilkanPratinjau(this, 'preview-absen')" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
+                    
+                    <!-- Box Preview Gambar Absen -->
+                    <div id="preview-absen" class="mt-2 hidden">
+                        <p class="text-[10px] text-gray-500 mb-1">Pratinjau Foto Absen:</p>
+                        <img src="" class="w-32 h-auto rounded-lg border border-gray-300 shadow-sm">
+                    </div>
+                </div>
+
+                <div class="flex gap-4 pt-2">
+                    <button onclick="prosesAbsen('Masuk')" id="btn-masuk" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow transition">Absen Masuk</button>
+                    <button onclick="prosesAbsen('Pulang')" id="btn-pulang" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl shadow transition">Absen Pulang</button>
+                </div>
+            </div>
+
+            <!-- Form Pengajuan Izin -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-3">
+                <h3 class="font-bold text-gray-700 text-sm">📑 Pengajuan Tidak Hadir (Izin / Sakit)</h3>
+                <input type="text" id="p-izin-alasan" placeholder="Alasan ketidakhadiran (misal: Sakit Demam)..." class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none">
+                
+                <!-- BUKTI IZIN + PRATINJAU -->
+                <div>
+                    <label class="block text-[11px] text-gray-500 mb-1">📸 Lampirkan Bukti (Surat Dokter / Undangan):</label>
+                    <input type="file" id="p-izin-file" accept="image/*" onchange="tampilkanPratinjau(this, 'preview-izin')" class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    
+                    <!-- Box Preview Gambar Izin -->
+                    <div id="preview-izin" class="mt-2 hidden">
+                        <p class="text-[10px] text-gray-500 mb-1">Pratinjau Bukti Izin:</p>
+                        <img src="" class="w-32 h-auto rounded-lg border border-gray-300 shadow-sm">
+                    </div>
+                </div>
+                <button onclick="prosesIzin()" id="btn-izin" class="w-full bg-gray-700 hover:bg-gray-800 text-white py-2 rounded-lg text-xs font-semibold transition">Kirim Surat Izin</button>
+            </div>
+        </div>
+
+
+        <!-- ================= LOCK PAGE GATEWAY ADMIN ================= -->
+        <div id="hal-admin-auth" class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4 hidden">
+            <h2 class="text-base font-bold text-gray-800 text-center border-b pb-2">🔐 Verifikasi Keamanan Pengurus</h2>
+            <div>
+                <label class="block text-xs text-gray-600 mb-1">Masukkan Password Admin:</label>
+                <input type="password" id="input-pass-admin" placeholder="Ketik sandi di sini..." class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 outline-none text-center font-mono tracking-widest">
+            </div>
+            <button onclick="verifikasiPasswordAdmin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-lg text-xs transition">
+                Masuk ke Panel Kontrol
+            </button>
+        </div>
+
+
+        <!-- ================= HALAMAN PANEL ADMIN ================= -->
+        <div id="hal-admin-panel" class="space-y-6 hidden">
+            
+            <!-- Set Jadwal & Batas Waktu -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h2 class="text-base font-bold text-gray-800">⚙️ Atur Agenda & Batas Absensi</h2>
+                    <button onclick="keluarAdmin()" class="text-xs text-red-500 font-semibold underline">Logout</button>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs text-gray-600 mb-1">Nama Kegiatan / Agenda</label>
+                        <input type="text" id="adm-kegiatan" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Jam Mulai (Format HH:MM)</label>
+                        <input type="text" id="adm-jam" placeholder="Contoh: 10:30" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Jam Selesai/Batas Akhir Absen</label>
+                        <input type="text" id="adm-jam-selesai" placeholder="Contoh: 13:00" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Grace Period Buka Awal (Menit)</label>
+                        <input type="number" id="adm-grace" placeholder="Contoh: 15" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">Lokasi Kegiatan</label>
+                        <input type="text" id="adm-nama-lokasi" class="w-full border p-2 rounded-lg text-sm bg-white text-gray-800">
+                    </div>
+                </div>
+
+                <button onclick="simpanJadwalOlehAdmin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+                    📢 Perbarui Jadwal Ke Semua Penyanyi
+                </button>
+            </div>
+
+            <!-- Tabel Monitoring Rekap Lokal -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800 text-sm">📊 Rekap Presensi Lokal Hari Ini</h3>
+                    <button onclick="hapusSemuaDataLokal()" class="text-red-600 hover:text-red-800 font-semibold text-xs">Clear Tabel</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 border-b font-bold text-gray-600">
+                                <th class="p-3">Nama</th>
+                                <th class="p-3">Suara</th>
+                                <th class="p-3">Waktu</th>
+                                <th class="p-3">Tipe</th>
+                                <th class="p-3">Status Laporan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-admin-body" class="divide-y text-gray-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT LOGIKA PROGRAM -->
+    <script>
+        // Masukkan URL Google Web App kamu di sini
+        const SPREADSHEET_URL = "https://script.google.com/macros/s/AKfycbyEIoIS8gQns4iIae9PskWta4mChK72_msLeSl97q-Yyfwo4yHcKgorfmOYjqvHezl7/exec";
+
+        // Konfigurasi awal bawaan
+        let CONFIG = JSON.parse(localStorage.getItem('abs_config_v4')) || {
+            namaKegiatan: "Latihan Rutin Recital Concert",
+            jamMulai: "10:30",
+            jamSelesai: "13:00",
+            gracePeriod: 15,
+            namaLokasi: "Ruang Aula Kampus UPN"
+        };
+
+        // Variabel global sementara penampung data gambar teks (Base64)
+        let tempFotoAbsenBase64 = "";
+        let tempFotoIzinBase64 = "";
+
+        function startLiveSystem() {
+            function jalankanJam() {
+                const skrg = new Date();
+                const h = String(skrg.getHours()).padStart(2, '0');
+                const m = String(skrg.getMinutes()).padStart(2, '0');
+                const s = String(skrg.getSeconds()).padStart(2, '0');
+                document.getElementById('jam-digital').innerText = h + ":" + m + ":" + s;
+            }
+            setInterval(jalankanJam, 1000);
+            jalankanJam();
+
+            renderJadwalPenyanyi();
+            renderTabelAdmin();
+        }
+
+        // Fungsi Pratinjau (Preview Image) sekaligus mengubah file ke bentuk teks Base64
+        function tampilkanPratinjau(input, idTarget) {
+            const boxPreview = document.getElementById(idTarget);
+            const komponenGambar = boxPreview.querySelector('img');
+            
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    komponenGambar.src = e.target.result;
+                    boxPreview.classList.remove('hidden');
+                    
+                    // Simpan ke variabel penampung gambar
+                    if(idTarget === 'preview-absen') {
+                        tempFotoAbsenBase64 = e.target.result;
+                    } else if(idTarget === 'preview-izin') {
+                        tempFotoIzinBase64 = e.target.result;
+                    }
+                }
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                boxPreview.classList.add('hidden');
+                if(idTarget === 'preview-absen') tempFotoAbsenBase64 = "";
+                if(idTarget === 'preview-izin') tempFotoIzinBase64 = "";
+            }
+        }
+
+        function renderJadwalPenyanyi() {
+            document.getElementById('v-nama-kegiatan').innerText = CONFIG.namaKegiatan;
+            document.getElementById('v-jam-mulai').innerText = CONFIG.jamMulai + " WIB";
+            document.getElementById('v-jam-selesai').innerText = CONFIG.jamSelesai + " WIB";
+            document.getElementById('v-nama-lokasi').innerText = CONFIG.namaLokasi;
+            
+            if (CONFIG.jamMulai.indexOf(':') !== -1) {
+                const [h, m] = CONFIG.jamMulai.split(':');
+                const d = new Date();
+                d.setHours(parseInt(h), parseInt(m) - CONFIG.gracePeriod, 0);
+                const jamBuka = String(d.getHours()).padStart(2, '0');
+                const menitBuka = String(d.getMinutes()).padStart(2, '0');
+                document.getElementById('v-absen-buka').innerText = jamBuka + ":" + menitBuka;
+            }
+        }
+
+        function pindahHalaman(target) {
+            document.getElementById('hal-penyanyi').classList.add('hidden');
+            document.getElementById('hal-admin-auth').classList.add('hidden');
+            document.getElementById('hal-admin-panel').classList.add('hidden');
+
+            if (target === 'penyanyi') {
+                document.getElementById('hal-penyanyi').classList.remove('hidden');
+                document.getElementById('btn-nav-penyanyi').className = "bg-blue-900 px-3 py-1 rounded text-xs font-semibold";
+                document.getElementById('btn-nav-admin').className = "bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600";
+            } else if (target === 'admin-auth') {
+                document.getElementById('hal-admin-auth').classList.remove('hidden');
+                document.getElementById('btn-nav-admin').className = "bg-blue-900 px-3 py-1 rounded text-xs font-semibold";
+                document.getElementById('btn-nav-penyanyi').className = "bg-blue-500 px-3 py-1 rounded text-xs font-semibold hover:bg-blue-600";
+                document.getElementById('input-pass-admin').value = "";
+            }
+        }
+
+        function verifikasiPasswordAdmin() {
+            const sandiInput = document.getElementById('input-pass-admin').value;
+            if (sandiInput === "fixGP") {
+                document.getElementById('hal-admin-auth').classList.add('hidden');
+                document.getElementById('hal-admin-panel').classList.remove('hidden');
+
+                document.getElementById('adm-kegiatan').value = CONFIG.namaKegiatan;
+                document.getElementById('adm-jam').value = CONFIG.jamMulai;
+                document.getElementById('adm-jam-selesai').value = CONFIG.jamSelesai || "13:00";
+                document.getElementById('adm-grace').value = CONFIG.gracePeriod;
+                document.getElementById('adm-nama-lokasi').value = CONFIG.namaLokasi;
+            } else {
+                alert("❌ Password Salah! Hubungi pengurus inti.");
+            }
+        }
+
+        function keluarAdmin() {
+            pindahHalaman('penyanyi');
+        }
+
+        function simpanJadwalOlehAdmin() {
+            CONFIG.namaKegiatan = document.getElementById('adm-kegiatan').value;
+            CONFIG.jamMulai = document.getElementById('adm-jam').value;
+            CONFIG.jamSelesai = document.getElementById('adm-jam-selesai').value;
+            CONFIG.gracePeriod = parseInt(document.getElementById('adm-grace').value) || 0;
+            CONFIG.namaLokasi = document.getElementById('adm-nama-lokasi').value;
+
+            localStorage.setItem('abs_config_v4', JSON.stringify(CONFIG));
+            renderJadwalPenyanyi();
+            alert("📢 Agenda dan batasan waktu absensi sukses diperbarui!");
+        }
+
+        function prosesAbsen(tipe) {
+            const nama = document.getElementById('p-nama').value.trim();
+            const divisi = document.getElementById('p-divisi').value;
+            const fotoInput = document.getElementById('p-absen-foto');
+            const waktuAbsenString = document.getElementById('jam-digital').innerText;
+
+            if (!nama) {
+                alert("⚠️ Masukkan nama lengkap Anda terlebih dahulu!");
+                return;
+            }
+
+            if (fotoInput.files.length === 0) {
+                alert("📸 Ambil foto selfie terlebih dahulu sebagai bukti lokasi!");
+                return;
+            }
+
+            const waktuSkrg = new Date();
+            
+            // CEK LOCK TIME JAM SELESAI KEGIATAN
+            if (CONFIG.jamSelesai && CONFIG.jamSelesai.indexOf(':') !== -1) {
+                const [selesaiH, selesaiM] = CONFIG.jamSelesai.split(':');
+                const waktuSelesaiObj = new Date();
+                waktuSelesaiObj.setHours(parseInt(selesaiH), parseInt(selesaiM), 0);
+                
+                if (waktuSkrg > waktuSelesaiObj) {
+                    alert(`❌ Absensi Gagal! Kegiatan sudah berakhir pada jam ${CONFIG.jamSelesai}. Gerbang absensi telah dikunci oleh admin.`);
+                    return;
+                }
+            }
+
+            // CEK GERBANG GRACE PERIOD
+            const [mulaiH, mulaiM] = CONFIG.jamMulai.split(':');
+            const waktuMulaiTarget = new Date();
+            waktuMulaiTarget.setHours(parseInt(mulaiH), parseInt(mulaiM), 0);
+
+            const waktuBukaAbsenObj = new Date(waktuMulaiTarget.getTime() - (CONFIG.gracePeriod * 60000));
+
+            if (waktuSkrg < waktuBukaAbsenObj) {
+                alert(`❌ Belum Waktunya! Absen baru dibuka ${CONFIG.gracePeriod} menit sebelum jam kumpul.`);
+                return;
+            }
+
+            let statusFinal = "Tepat Waktu";
+            const selisihMenit = (waktuSkrg - waktuMulaiTarget) / 60000;
+
+            if (tipe === 'Masuk') {
+                if (selisihMenit > 0) {
+                    const totalTelat = Math.floor(selisihMenit);
+                    statusFinal = "Terlambat " + totalTelat + " Menit";
+                    alert(`🚨 NOTIFIKASI KETERLAMBATAN:\nNama: ${nama}\nAnda terhitung TELAT ${totalTelat} menit dari jadwal!`);
+                } else {
+                    statusFinal = "Tepat Waktu";
+                }
+            } else {
+                statusFinal = "Pulang";
+            }
+
+            statusFinal += " (Foto Terlampir)";
+            
+            // Simpan data beserta string teks fotonya ke sistem
+            simpanKeSistem(nama, divisi, waktuAbsenString, tipe, statusFinal, tempFotoAbsenBase64);
+            
+            fotoInput.value = ""; 
+            tempFotoAbsenBase64 = "";
+            document.getElementById('preview-absen').classList.add('hidden');
+        }
+
+        function prosesIzin() {
+            const nama = document.getElementById('p-nama').value.trim();
+            const divisi = document.getElementById('p-divisi').value;
+            const alasan = document.getElementById('p-izin-alasan').value.trim();
+            const fileInput = document.getElementById('p-izin-file');
+            const waktuAbsenString = document.getElementById('jam-digital').innerText;
+
+            if (!nama || !alasan) {
+                alert("⚠️ Nama dan Alasan tidak boleh dikosongkan!");
+                return;
+            }
+
+            let statusIzin = "Izin: " + alasan;
+            if (fileInput.files.length > 0) {
+                statusIzin += " (Bukti Dokumen Terlampir)";
+            }
+
+            simpanKeSistem(nama, divisi, waktuAbsenString, "Izin/Sakit", statusIzin, tempFotoIzinBase64);
+            
+            document.getElementById('p-izin-alasan').value = "";
+            fileInput.value = ""; 
+            tempFotoIzinBase64 = "";
+            document.getElementById('preview-izin').classList.add('hidden');
+        }
+
+        function simpanKeSistem(nama, divisi, waktu, tipe, status, fotoDataString) {
+            let riwayatLokal = JSON.parse(localStorage.getItem('abs_riwayat_v4')) || [];
+            // Masukkan variabel fotoData agar tersimpan secara lokal di memori browser
+            riwayatLokal.unshift({ nama, divisi, waktu, tipe, status, fotoData: fotoDataString });
+            localStorage.setItem('abs_riwayat_v4', JSON.stringify(riwayatLokal));
+            renderTabelAdmin();
+
+            const dataPaket = { nama, divisi, waktu, tipe, status };
+
+            fetch(SPREADSHEET_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dataPaket)
+            })
+            .then(function() {
+                alert("🎉 Sukses! Data presensi Anda tersimpan di rekap lokal dan Google Spreadsheet.");
+            })
+            .catch(function(err) {
+                alert("⚠️ Tersimpan di rekap lokal, namun gagal sync ke Google Sheets. Cek internet.");
+            });
+        }
+
+        // PEMBARUAN UTAMA: MENAMPILKAN TOMBOL PRATINJAU DI TABEL ADMIN
+        function renderTabelAdmin() {
+            const tbody = document.getElementById('tabel-admin-body');
+            let riwayatLokal = JSON.parse(localStorage.getItem('abs_riwayat_v4')) || [];
+            tbody.innerHTML = "";
+            
+            riwayatLokal.forEach(function(data) {
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-gray-50";
+                
+                let badge = "bg-green-100 text-green-800";
+                if(data.status.indexOf('Terlambat') !== -1) badge = "bg-red-100 text-red-800 font-bold";
+                if(data.status.indexOf('Izin') !== -1) badge = "bg-yellow-100 text-yellow-800";
+
+                // Jika ada data foto, tambahkan tombol intip kecil di bawah nama penyanyi
+                let tombolFoto = "";
+                if (data.fotoData) {
+                    tombolFoto = `<br><button onclick="bukaModalFoto('${data.fotoData}')" class="mt-1 bg-blue-600 hover:bg-blue-700 text-white text-[9px] px-1.5 py-0.5 rounded transition shadow-sm">👁️ Lihat Foto</button>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-gray-800">${data.nama}${tombolFoto}</td>
+                    <td class="p-3">${data.divisi}</td>
+                    <td class="p-3 font-mono">${data.waktu}</td>
+                    <td class="p-3 uppercase font-medium">${data.tipe}</td>
+                    <td class="p-3"><span class="${badge} text-[10px] px-2 py-0.5 rounded-full">${data.status}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Fungsi pop-up membuka foto orisinil di jendela/tab browser baru
+        function bukaModalFoto(base64Data) {
+            const jendelaBaru = window.open();
+            jendelaBaru.document.write(`
+                <div style="text-align:center; padding:30px; font-family:sans-serif; background-color:#f3f4f6; min-h-screen;">
+                    <p style="font-size:16px; font-weight:bold; color:#1f2937; margin-bottom:15px;">📷 Lampiran Bukti Foto Presensi / Surat Izin</p>
+                    <img src="${base64Data}" style="max-width:100%; max-height:80vh; border-radius:12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border: 4px solid white;"/>
+                    <br><br>
+                    <button onclick="window.close()" style="background-color:#4b5563; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:12px;">Tutup Halaman</button>
+                </div>
+            `);
+        }
+
+        function hapusSemuaDataLokal() {
+            if(confirm("Hapus seluruh baris rekap harian di tabel lokal?")) {
+                localStorage.removeItem('abs_riwayat_v4');
+                renderTabelAdmin();
+            }
+        }
+
+        window.onload = startLiveSystem;
+    </script>
+</body>
+</html>
